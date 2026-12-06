@@ -125,7 +125,7 @@ main,footer{position:relative;z-index:1}
 .spec:hover .plate video{transform:scale(1.28)}
 .spec .num{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between}
 .spec h3{font-size:28px;margin-top:14px}
-.spec .line{font-size:15px;margin:8px 0 10px;font-style:italic}
+.spec .line{font-size:15px;margin:8px 0 10px;font-style:italic;font-weight:500;color:var(--ink)}
 .spec p{margin:0;font-size:14px;color:var(--mute);line-height:1.6}
 @media(max-width:980px){.specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.specs{grid-template-columns:minmax(0,1fr)}}
@@ -229,7 +229,7 @@ const CH=[
  {t:'Machine chooses',n:'IV',c:'var(--mach)',v:'side4.mp4',l:'The human leaves; the choosing goes on.',p:'A machine inherits the green lineage and keeps applying the same taste. Nothing new is chosen, and slowly even the green drains to grey.'}];
 const $=id=>document.getElementById(id);
 if($('chips'))$('chips').innerHTML=CH.map((c,i)=>'<button class="chip" data-i="'+i+'" aria-pressed="false"><i style="background:'+c.c+'"></i>'+c.n+' · '+c.t+'</button>').join('');
-$('specs').innerHTML=CH.map((c,i)=>'<article class="spec"><div class="plate"><video src="media/side'+(i+1)+'.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Side '+(i+1)+' video"></video></div><div class="num"><span>Specimen '+c.n+'</span><span>Side 0'+(i+1)+'</span></div><h3>'+c.t+'</h3><div class="line" style="color:'+c.c+'">'+c.l+'</div><p>'+c.p+'</p></article>').join('');
+$('specs').innerHTML=CH.map((c,i)=>'<article class="spec"><div class="plate"><video src="media/side'+(i+1)+'.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Side '+(i+1)+' video"></video></div><div class="num"><span>Specimen '+c.n+'</span><span>Side 0'+(i+1)+'</span></div><h3>'+c.t+'</h3><div class="line">'+c.l+'</div><p>'+c.p+'</p></article>').join('');
 
 
 const cube=$('cube'),stage=$('stage');let ry=30,rx=-14,ty=30,tx=-14,vy=0,drag=false,lx=0,ly=0,lastInput=0,auto=0;
