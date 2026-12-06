@@ -34,6 +34,9 @@ main,footer{position:relative;z-index:1}
 <style>
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:22px max(5vw,18px);max-width:1280px;margin:0 auto;font-size:14px}
 .top nav{display:flex;gap:22px;flex-wrap:wrap}
+.topr{display:flex;align-items:baseline;gap:28px;flex-wrap:wrap;justify-content:flex-end}
+.event{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);padding-left:28px;border-left:1px solid var(--line)}
+@media(max-width:700px){.event{border-left:0;padding-left:0}}
 .top a{text-decoration:none;color:var(--mute)}.top a:hover{color:var(--ink)}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,60px);align-items:center;padding-top:clamp(8px,2vw,24px)}
 .hero h1{font-size:clamp(56px,9vw,132px);letter-spacing:-.055em;font-weight:200}
@@ -74,7 +77,7 @@ main,footer{position:relative;z-index:1}
 .now b{display:block;font-size:22px;font-weight:300;letter-spacing:-.01em}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
 </style>
-<header class="top"><span>Tamed Mold</span><nav><a href="#wall">Wall</a><a href="#stages">Stages</a><a href="#dish">Live dish</a><a href="#notes">Notes</a></nav></header>
+<header class="top"><span>Tamed Mold</span><div class="topr"><nav><a href="#wall">Wall</a><a href="#stages">Stages</a><a href="#dish">Live dish</a><a href="#notes">Notes</a></nav><span class="event">NODE: Human In the Loop</span></div></header>
 <section class="band hero">
   <div>
     <h1><span class="tm">Tamed</span><span class="mold"><canvas id="moldword" aria-hidden="true"></canvas><span class="sr">Mold</span></span></h1>
