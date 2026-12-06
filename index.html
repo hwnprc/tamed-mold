@@ -125,7 +125,7 @@ main,footer{position:relative;z-index:1}
 .spec:hover .plate video{transform:scale(1.28)}
 .spec .num{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between}
 .spec h3{font-size:28px;margin-top:14px}
-.spec .line{font-size:15px;margin:8px 0 10px;font-style:italic;font-weight:500;color:var(--ink)}
+.spec .line{font-size:16px;margin:6px 0 12px;font-style:normal;font-weight:400;color:var(--ink);letter-spacing:-.005em}
 .spec p{margin:0;font-size:14px;color:var(--mute);line-height:1.6}
 @media(max-width:980px){.specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.specs{grid-template-columns:minmax(0,1fr)}}
@@ -226,7 +226,7 @@ const CH=[
  {t:'Wild',n:'I',c:'var(--wild)',v:'side1.mp4',l:'Nobody is here yet.',p:'Seven species grow, tangle and compete on their own. New spores keep drifting in, so nothing settles. Diversity with no owner.'},
  {t:'First touch',n:'II',c:'var(--touch)',v:'side2.mp4',l:'A human enters the loop.',p:'The same spot is touched again and again. Each touch releases a new colour that pushes everything else aside. You never see the hand, only what it does.'},
  {t:'Taming',n:'III',c:'var(--tame)',v:'side3.mp4',l:'Choice becomes exclusion.',p:'One lineage keeps being chosen. Every other species drains to grey and dies. What remains is beautiful, and it is only one thing.'},
- {t:'Machine chooses',n:'IV',c:'var(--mach)',v:'side4.mp4',l:'The human leaves; the choosing goes on.',p:'A machine inherits the green lineage and keeps applying the same taste. Nothing new is chosen, and slowly even the green drains to grey.'}];
+ {t:'Machine chooses',n:'IV',c:'var(--mach)',v:'side4.mp4',l:'The hand leaves. The choosing goes on.',p:'A machine inherits the green lineage and keeps applying the same taste. Nothing new is chosen, and slowly even the green drains to grey.'}];
 const $=id=>document.getElementById(id);
 if($('chips'))$('chips').innerHTML=CH.map((c,i)=>'<button class="chip" data-i="'+i+'" aria-pressed="false"><i style="background:'+c.c+'"></i>'+c.n+' · '+c.t+'</button>').join('');
 $('specs').innerHTML=CH.map((c,i)=>'<article class="spec"><div class="plate"><video src="media/side'+(i+1)+'.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Side '+(i+1)+' video"></video></div><div class="num"><span>Specimen '+c.n+'</span><span>Side 0'+(i+1)+'</span></div><h3>'+c.t+'</h3><div class="line">'+c.l+'</div><p>'+c.p+'</p></article>').join('');
