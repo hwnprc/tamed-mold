@@ -4,120 +4,318 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tamed Mold</title>
+<meta name="description" content="Tamed Mold: a generative artwork about human-in-the-loop selection, for a four-sided LED cube and an entrance wall.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,200;0,300;0,400;1,200&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: #f3eee4; color: #2b2a27; font-family: -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; }
-  #wrap { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
-  canvas { display: block; cursor: crosshair; touch-action: manipulation; width: min(100vw, calc(100vh * 340 / 220)); height: auto; aspect-ratio: 340 / 220; max-width: 100vw; max-height: 100vh; }
-  #hud { position: absolute; left: 20px; bottom: 18px; right: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: #6b6860; pointer-events: none; flex-wrap: wrap; }
-  #hud b { color: #2b2a27; font-weight: 500; }
-  #legend { display: flex; gap: 6px; }
-  #legend span { width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,.12); display: inline-block; }
-  #title { position: absolute; left: 20px; top: 16px; right: 290px; font-size: 14px; color: #6b6860; pointer-events: none; }
-  #title b { color: #2b2a27; font-weight: 500; }
-  #reset { position: absolute; right: 20px; top: 14px; background: transparent; border: 0.5px solid rgba(0,0,0,.25); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: #2b2a27; cursor: pointer; font-family: inherit; }
-  #reset:hover, #auto:hover { background: rgba(0,0,0,.05); }
-  #auto { position: absolute; right: 168px; top: 14px; background: transparent; border: 0.5px solid rgba(0,0,0,.25); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: #2b2a27; cursor: pointer; font-family: inherit; }
-  #auto.on { background: #2b2a27; color: #f3eee4; border-color: #2b2a27; }
+/* VOICE: minimal, futuristic, clinical white lab with a living margin
+   IDEA: the page is itself a culture dish: a faint mold grows behind everything and follows where your attention lingers
+   PICTURE: a draggable LED cube floating in white, its four faces playing the four stages
+   COLOUR and TYPE: white field, black ink, hairline greys; all colour comes from the mold; Inter Tight 200-400
+   LAYOUT: cube first, then the wall panorama, four specimens, the live dish, notes, on a hairline grid */
+:root{color-scheme:light;--bg:#fff;--ink:#0b0b0c;--mute:#80838a;--line:#e7e8eb;--wild:#d9447a;--touch:#e8962e;--tame:#5f9e2d;--mach:#4f6fae}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:300 16px/1.65 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:200;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.03em}
+b{font-weight:400}
+a{color:var(--ink)}
+#culture{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:.4}
+main,footer{position:relative;z-index:1}
+.band{padding:clamp(32px,5vw,80px) max(5vw,18px);max-width:1280px;margin:0 auto}
+.mute{color:var(--mute)}
+.rule{border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="wrap">
-  <canvas id="c"></canvas>
-  <div id="title"><b>Tamed Mold</b> · Click the parts you like. Species no one picks will fade away. When no one is here, the machine picks.</div>
-  <button id="auto" class="on">Auto: on</button>
-  <button id="reset">Return to the wild</button>
-  <div id="hud">
-    <div id="legend"></div>
-    <div>Human picks <b id="picks">0</b> &nbsp; Machine picks <b id="apicks">0</b> &nbsp; Living species <b id="alive">4</b> &nbsp; Extinct <b id="dead">0</b></div>
+<canvas id="culture" aria-hidden="true"></canvas>
+<main>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:22px max(5vw,18px);max-width:1280px;margin:0 auto;font-size:14px}
+.top nav{display:flex;gap:22px;flex-wrap:wrap}
+.top a{text-decoration:none;color:var(--mute)}.top a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,60px);align-items:center;padding-top:clamp(8px,2vw,24px)}
+.hero h1{font-size:clamp(56px,9vw,132px);letter-spacing:-.055em;font-weight:200}
+.hero h1 i{font-style:italic;font-weight:200}
+.lede{font-size:19px;max-width:30em;margin:22px 0 0}
+.stage{position:relative;height:clamp(360px,48vw,600px);perspective:1500px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:pan-y;user-select:none}
+.stage:active{cursor:grabbing}
+.stage .orbit{position:absolute;inset:4%;border:1px solid var(--line);border-radius:50%}
+.stage .orbit.b{inset:14% -2%;transform:rotate(-8deg)}
+.stage .floor{position:absolute;bottom:2%;left:26%;right:26%;height:34px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.11),transparent)}
+.cube{--s:clamp(210px,25vw,320px);position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;will-change:transform}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:#eeece7;overflow:hidden;outline:1px solid rgba(0,0,0,.08)}
+.face canvas{width:100%;height:100%;display:block;pointer-events:none}
+.face .wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#6b6760;font-size:14px;text-align:center;padding:16px}
+.missing .wait{display:flex}
+.face .tag{position:absolute;left:10px;bottom:8px;font-size:12px;color:rgba(0,0,0,.55)}
+.f0{transform:translateZ(calc(var(--s)/2))}.f1{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f2{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.hint{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chip{font:400 14px 'Inter Tight',sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 14px;min-height:44px;cursor:pointer;display:flex;align-items:center;gap:9px}
+.chip i{width:6px;height:6px;border-radius:50%}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.now{margin-top:20px;min-height:58px}
+.now b{display:block;font-size:22px;font-weight:300;letter-spacing:-.01em}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+</style>
+<header class="top"><span>Tamed Mold</span><nav><a href="#wall">Wall</a><a href="#stages">Stages</a><a href="#dish">Live dish</a><a href="#notes">Notes</a></nav></header>
+<section class="band hero">
+  <div>
+    <h1>Tamed <i>Mold</i></h1>
+    <p class="lede">Mold is what we wipe away. Here it grows, and we choose. Every choice keeps something alive and quietly erases the rest, until a machine takes over the choosing.</p>
+    <div class="chips" id="chips" role="group" aria-label="Turn the cube to a stage"></div>
+    <div class="now" aria-live="polite"><b id="nowT"></b><span class="mute" id="nowL"></span></div>
   </div>
-</div>
+  <div class="stage" id="stage" aria-label="LED cube. Drag to rotate.">
+    <div class="orbit"></div><div class="orbit b"></div><div class="floor"></div>
+    <div class="cube" id="cube">
+      <div class="face f0"><canvas id="fc0" aria-hidden="true"></canvas><span class="tag">I · Wild</span></div>
+      <div class="face f1"><canvas id="fc1" aria-hidden="true"></canvas><span class="tag">II · First touch</span></div>
+      <div class="face f2"><canvas id="fc2" aria-hidden="true"></canvas><span class="tag">III · Taming</span></div>
+      <div class="face f3"><canvas id="fc3" aria-hidden="true"></canvas><span class="tag">IV · The machine chooses</span></div>
+    </div>
+    <div class="hint">Drag to turn the cube</div>
+  </div>
+</section>
+
+<style>
+.sec h2{font-size:clamp(32px,4.4vw,56px)}
+.sec .intro{max-width:44em;margin:14px 0 0}
+.wallbox{margin-top:28px;aspect-ratio:32/9;background:#eeece7;position:relative;overflow:hidden;outline:1px solid var(--line)}
+.wallbox canvas{width:100%;height:100%;display:block}
+.wallbox .wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#6b6760;font-size:14px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:600px){.scale{font-size:11px}}
+</style>
+<section class="band sec rule" id="wall">
+  <h2>From the door, you already see the ending</h2>
+  <p class="intro mute">The 32:9 entrance wall lays the whole loop out as one strip. Wild colour on the left narrows to one, collapses, and on the far right a single wild spore lands again, which is where the cube begins.</p>
+  <div class="wallbox" id="wallbox"><canvas id="wallc" aria-label="Entrance wall, five stages side by side"></canvas></div>
+  <div class="scale"><span>Wild</span><span>First touch</span><span>Taming</span><span>The machine</span><span>Collapse, return</span></div>
+</section>
+
+<style>
+.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:30px;border-top:1px solid var(--line)}
+.spec{padding:22px 20px 26px 0;border-right:1px solid var(--line);margin-right:20px}
+.spec:last-child{border-right:0;margin-right:0}
+.spec .num{font-size:13px;color:var(--mute)}
+.spec .thumb{aspect-ratio:1;background:#eeece7;overflow:hidden;margin:12px 0 16px;outline:1px solid var(--line);position:relative}
+.spec .thumb canvas{width:100%;height:100%;display:block}
+.spec .thumb .wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:13px;color:#6b6760}
+.spec h3{font-size:28px}
+.spec .line{font-size:16px;margin:8px 0 8px;font-style:italic}
+.spec p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:980px){.specs{grid-template-columns:repeat(2,minmax(0,1fr))}.spec:nth-child(2){border-right:0;margin-right:0}}
+@media(max-width:560px){.specs{grid-template-columns:minmax(0,1fr)}.spec{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<section class="band sec rule" id="stages">
+  <h2>Four sides, four specimens</h2>
+  <p class="intro mute">Walk around the cube and the story moves with you. Each side is one stage of the same culture.</p>
+  <div class="specs" id="specs"></div>
+</section>
+
+<style>
+.tryrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:clamp(18px,3vw,44px);margin-top:28px;align-items:start}
+.dish{position:relative;aspect-ratio:340/220;background:#f3eee4;outline:1px solid var(--line)}
+.dish canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;display:block}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.stat{padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat b{display:block;font:200 38px 'Inter Tight',sans-serif;letter-spacing:-.04em;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:860px){.tryrow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sec rule" id="dish">
+  <h2>Be the hand</h2>
+  <p class="intro mute">Click what you like. The species you pick spreads and leaves a mutated child; the rest fade. Step away for six seconds and the machine starts choosing for you, always the one that is already largest.</p>
+  <div class="tryrow">
+    <div class="dish"><canvas id="sim" aria-label="Interactive mold culture. Click to choose a species."></canvas></div>
+    <div>
+      <div class="stats">
+        <div class="stat"><b id="sPick">0</b><span>Your picks</span></div>
+        <div class="stat"><b id="sAuto">0</b><span>Machine picks</span></div>
+        <div class="stat"><b id="sAlive">4</b><span>Living species</span></div>
+        <div class="stat"><b id="sDead">0</b><span>Extinct</span></div>
+      </div>
+      <div class="btns"><button class="chip" id="bAuto" aria-pressed="true">Machine: on</button><button class="chip" id="bReset">Return to the wild</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.notes .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,44px);margin-top:28px}
+.notes h3{font-size:20px;font-weight:400;margin-bottom:10px;letter-spacing:-.01em}
+.notes ul{margin:0;padding-left:18px;color:var(--mute)}
+footer{padding:28px max(5vw,18px) 56px;color:var(--mute);font-size:13px;max-width:1280px;margin:0 auto;border-top:1px solid var(--line)}
+@media(max-width:860px){.notes .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sec notes rule" id="notes">
+  <h2>Why mold</h2>
+  <div class="cols">
+    <div><h3>The idea</h3><p class="mute" style="margin:0">Mold is the thing we never chose. Cultivating it by taste turns a symbol of decay into a mirror of how we train systems: what we reward is what survives, and diversity is the price. The faint growth behind this page follows wherever your cursor lingers. Even reading is a kind of choosing.</p></div>
+    <div><h3>The system</h3><ul><li>Agent-based Physarum (slime mold) simulation</li><li>Each species carries a genome: sensing angle, reach, turning, trail decay, colour</li><li>A pick copies a genome with mutation; unpicked species decay</li><li>Height-map lighting gives the wet, glossy surface</li></ul></div>
+    <div><h3>The build</h3><ul><li>HTML5 Canvas and JavaScript, written from scratch</li><li>Node.js offline renderer with fixed seeds</li><li>FFmpeg encoding, seamless loop crossfades, matched cube edges</li><li>Cube sides 1280×1280, entrance wall 8640×2448</li></ul></div>
+  </div>
+</section>
+</main>
+<footer>Tamed Mold · generative art for a four-sided LED cube and an entrance wall. The cube and wall on this page are live, simplified versions of the rendered pieces.</footer>
+
 <script>
-const MW=340,MH=220,N=MW*MH,CAP=1500,MAXS=10,DECAY_V=0.0007;
-function rnd(a,b){return a+Math.random()*(b-a)}
-function gauss(){return (Math.random()+Math.random()+Math.random()-1.5)*1.4}
-function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function hsl(h,s,l){h=((h%360)+360)%360/360;s=clamp(s,0,1);l=clamp(l,0,1);const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return [f(0),f(8),f(4)]}
-function wildGenome(){return{sa:rnd(.15,1.3),sd:rnd(2,14),ra:rnd(.1,.9),dec:rnd(.86,.97),dep:rnd(.6,2),h1:rnd(0,360),sat:rnd(.6,.95),lit:rnd(.45,.6),jit:rnd(0,.5)}}
-function mutate(g){const c={...g};
-c.sa=clamp(g.sa+gauss()*.12,.08,1.4);c.sd=clamp(g.sd+gauss()*1.5,1.5,16);c.ra=clamp(g.ra+gauss()*.08,.05,1);
-c.dec=clamp(g.dec+gauss()*.015,.84,.985);c.dep=clamp(g.dep+gauss()*.2,.4,2.5);
-c.h1=g.h1+gauss()*22;c.sat=clamp(g.sat+gauss()*.06,.5,1);c.lit=clamp(g.lit+gauss()*.04,.4,.65);
-c.jit=clamp(g.jit+gauss()*.06,0,.6);return c}
-function blur(t,dec){const w=MW,h=MH,n=new Float32Array(N);
-for(let y=0;y<h;y++){const ym=((y-1+h)%h)*w,y0=y*w,yp=((y+1)%h)*w;
-for(let x=0;x<w;x++){const xm=(x-1+w)%w,xp=(x+1)%w;
-n[y0+x]=(t[ym+xm]+t[ym+x]+t[ym+xp]+t[y0+xm]+t[y0+x]+t[y0+xp]+t[yp+xm]+t[yp+x]+t[yp+xp])/9*dec}}return n}
-function makeSpecies(g,cx,cy,n){const s={g,t:new Float32Array(N),x:new Float32Array(CAP),y:new Float32Array(CAP),h:new Float32Array(CAP),n:Math.min(n,CAP),v:1,
-ga:hsl(g.h1,g.sat,g.lit+.1),gb:hsl(g.h1+18,g.sat,g.lit-.14)};
-for(let i=0;i<CAP;i++){const a=rnd(0,6.283),d=rnd(0,3);s.x[i]=(cx+Math.cos(a)*d+MW)%MW;s.y[i]=(cy+Math.sin(a)*d+MH)%MH;s.h[i]=a}return s}
-let sp=[],tot=new Float32Array(N),picks=0,apicks=0,dead=0,rings=[],auto=true,lastHuman=-1e9,nextAuto=0;
+{
+const CH=[
+ {t:'Wild',n:'I',c:'var(--wild)',v:'side1.mp4',l:'Nobody is here yet.',p:'Nine species grow, tangle and compete on their own. New spores keep drifting in, so nothing settles. Diversity with no owner.'},
+ {t:'First touch',n:'II',c:'var(--touch)',v:'side2.mp4',l:'A human enters the loop.',p:'The same spot is touched again and again. Each touch releases a new colour that pushes everything else aside. You never see the hand, only what it does.'},
+ {t:'Taming',n:'III',c:'var(--tame)',v:'side3.mp4',l:'Choice becomes exclusion.',p:'One lineage keeps being chosen. Every other species drains to grey and dies. What remains is beautiful, and it is only one thing.'},
+ {t:'The machine chooses',n:'IV',c:'var(--mach)',v:'side4.mp4',l:'The human leaves; the choosing goes on.',p:'A machine keeps picking whatever is already biggest. Everything settles into one cold, ordered blue. A loop without a human makes the strong stronger.'}];
+const $=id=>document.getElementById(id);
+$('chips').innerHTML=CH.map((c,i)=>'<button class="chip" data-i="'+i+'" aria-pressed="false"><i style="background:'+c.c+'"></i>'+c.n+' · '+c.t+'</button>').join('');
+$('specs').innerHTML=CH.map(c=>'<article class="spec"><div class="num">Specimen '+c.n+'</div><div class="thumb"><canvas class="thumbc"></canvas></div><h3>'+c.t+'</h3><div class="line" style="color:'+c.c+'">'+c.l+'</div><p>'+c.p+'</p></article>').join('');
+
+
+const cube=$('cube'),stage=$('stage');let ry=18,rx=-12,ty=18,tx=-12,vy=0,drag=false,lx=0,ly=0,lastInput=0,auto=0;
+function face(){return ((Math.round(-(ry-18)/90)%4)+4)%4}
+function label(){const i=face();$('nowT').textContent=CH[i].n+' · '+CH[i].t;$('nowL').textContent=CH[i].l;$('chips').querySelectorAll('.chip').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+function goFace(i){const cur=face();let d=i-cur;if(d<-1)d+=4;if(d>2)d-=4;ty=Math.round((ry-18)/90)*90+18-d*90;tx=-12;vy=0}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;goFace(+b.dataset.i);lastInput=performance.now()});
+stage.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;vy=0;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;ry+=dx*.45;rx=Math.max(-40,Math.min(25,rx-dy*.3));ty=ry;tx=rx;vy=dx*.45;lastInput=performance.now()});
+const end=()=>{if(!drag)return;drag=false;lastInput=performance.now()};stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+stage.tabIndex=0;stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){goFace((face()+1)%4)}if(e.key==='ArrowLeft'){goFace((face()+3)%4)}});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function spin(now){if(!drag){if(Math.abs(vy)>.05){ry+=vy;vy*=.94;ty=ry;if(Math.abs(vy)<.6){ty=Math.round((ry-18)/90)*90+18;vy=0}}else{ry+=(ty-ry)*.06}rx+=(tx-rx)*.06;
+ if(!still&&now-lastInput>9000&&now-auto>8000){auto=now;goFace((face()+1)%4)}}
+ cube.style.transform='rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)';label();requestAnimationFrame(spin)}
+requestAnimationFrame(spin);
+
+const LS=150,LN=LS*LS;
+const lr=(a,b)=>a+Math.random()*(b-a),lg=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4,lc=(v,a,b)=>Math.max(a,Math.min(b,v));
+function lh(h,s,l){h=((h%360)+360)%360/360;s=lc(s,0,1);l=lc(l,0,1);const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]}
+const lw=h=>({sa:lr(.2,1.2),sd:lr(2,9),ra:lr(.15,.9),dec:lr(.86,.95),dep:lr(.7,1.6),h1:h===undefined?lr(0,360):h,sat:lr(.7,1),lit:lr(.46,.58),jit:lr(.1,.5)});
+function lm(g,hs){const c={...g};c.sa=lc(g.sa+lg()*.1,.1,1.3);c.sd=lc(g.sd+lg()*1.2,1.5,10);c.ra=lc(g.ra+lg()*.07,.08,1);c.dec=lc(g.dec+lg()*.01,.84,.97);c.dep=lc(g.dep+lg()*.15,.5,2);c.h1=g.h1+lg()*hs;c.jit=lc(g.jit+lg()*.05,0,.55);return c}
+const LBG={wild:[244,238,226],touch:[241,236,228],tame:[236,234,230],machine:[222,227,233],collapse:[238,236,232]};
+const LL=[-.55,-.6,.58].map((a,_,v)=>a/Math.hypot(...v)),LH=[LL[0],LL[1],LL[2]+1].map((a,_,v)=>a/Math.hypot(...v));
+class Live{constructor(cv,mode,W,H){this.cv=cv;this.ctx=cv.getContext('2d');this.W=W||LS;this.H=H||LS;this.N=this.W*this.H;cv.width=this.W;cv.height=this.H;this.img=this.ctx.createImageData(this.W,this.H);this.mode=mode;this.bg=LBG[mode];this.tot=new Float32Array(this.N);this.hm=new Float32Array(this.N);this.C=new Float32Array(this.N*3);this.reset()}
+ sp_(g,cx,cy,n,lin){const A=600,s={g,t:new Float32Array(this.N),x:new Float32Array(A),y:new Float32Array(A),h:new Float32Array(A),n:Math.min(n|0,A),v:1,lin:!!lin,cs:1,seed:false,ga:lh(g.h1,g.sat,g.lit+.1),gb:lh(g.h1+18,g.sat,g.lit-.14)};
+  cx=lc(cx,8,this.W-8);cy=lc(cy,8,this.H-8);for(let i=0;i<A;i++){const a=lr(0,6.283),d=lr(0,2.5);s.x[i]=cx+Math.cos(a)*d;s.y[i]=cy+Math.sin(a)*d;s.h[i]=a}this.sp.push(s);return s}
+ reset(){this.sp=[];this.tot.fill(0);this.f=0;this.empty=0;this.landed=false;const m=this.mode,W=this.W,H=this.H;
+  if(m==='collapse'){const g=lw(98);g.dep=1.5;g.dec=.94;for(let k=0;k<3;k++)this.sp_(lm(g,4),lr(.25,.75)*W,lr(.25,.75)*H,600);this.pre(220)}
+  else if(m==='machine'){for(let k=0;k<4;k++){const g=lw(98+lr(-5,5));g.sa=lr(.08,.18);g.ra=.1;g.jit=0;g.sd=lr(6,9);g.dep=1.5;g.dec=.96;g.sat=.8;this.sp_(g,lr(.15,.85)*W,lr(.15,.85)*H,480)}this.pre(200)}
+  else{const n=m==='wild'?8:7;for(let k=0;k<n;k++)this.sp_(lw(k*360/n+lr(-15,15)),lr(.15,.85)*W,lr(.15,.85)*H,400);if(m!=='wild')this.pre(220)}}
+ pre(n){for(let i=0;i<n;i++)this.step(0)}
+ dv(){return{wild:0,touch:0,tame:.0012,machine:.0015,collapse:.0008}[this.mode]}
+ dense(s){let bx=this.W/2,by=this.H/2,bv=-1;const act=Math.max(1,Math.floor(s.n*Math.min(1,s.v*1.4)));for(let j=0;j<25;j++){const q=Math.random()*act|0,x=s.x[q],y=s.y[q];if(x<10||y<10||x>this.W-10||y>this.H-10)continue;const v=s.t[(y|0)*this.W+(x|0)];if(v>bv){bv=v;bx=x;by=y}}return[bx,by]}
+ cull(keep,max){const al=this.sp.filter(q=>q.v>0);if(al.length>=max){let w=null;for(const q of al)if(q!==keep&&(!w||q.v<w.v))w=q;if(w)w.v=0}}
+ script(){const f=++this.f,m=this.mode,al=this.sp.filter(s=>s.v>0);
+  if(m==='wild'&&f%150===75&&al.length<11)this.sp_(lw(),lr(.15,.85)*this.W,lr(.15,.85)*this.H,260);
+  if(m==='touch'&&f%24===6){this.hue=((this.hue||lr(0,360))+137.5)%360;this.cull(null,12);const g=lw(this.hue);this.sp_(g,this.W/2+lr(-2,2),this.H/2+lr(-2,2),420)}
+  if(m==='tame'){for(const s of this.sp)if(!s.lin)s.cs=Math.max(0,s.cs-.006);if(f===20&&al.length){const s=al[Math.random()*al.length|0];s.lin=true}
+   if(f>20&&f%60===0){const lin=al.filter(s=>s.lin);if(lin.length){const s=lin[Math.random()*lin.length|0];s.v=1;const[x,y]=this.dense(s);this.cull(s,7);this.sp_(lm(s.g,8),x,y,380,true)}}}
+  if(m==='machine'&&f%18===0&&al.length){let b=al[0];for(const s of al)if(s.sum>b.sum)b=s;b.v=1;const gi=(f/18)%16,gx=(gi%4+.5)/4*this.W,gy=((gi/4|0)+.5)/4*this.H;this.cull(b,7);
+   const g={...b.g,h1:98+lr(-2,2),jit:0,sat:Math.max(.18,b.g.sat-.01)};const ns=this.sp_(g,gx,gy,360,false);ns.ga=lh(g.h1,g.sat,g.lit+.1);ns.gb=lh(g.h1+18,g.sat,g.lit-.14)}
+  if(m==='collapse'){if(!this.sp.length)this.empty++;if(!this.landed&&(this.empty>40||f>1300)){this.landed=true;const s=this.sp_(lw(),this.W/2,this.H/2,300);s.seed=true}}
+  if(f>(m==='wild'?2400:1500))this.reset()}
+ sense(s,x,y,h){const sx=x+Math.cos(h)*s.g.sd,sy=y+Math.sin(h)*s.g.sd;if(sx<5||sy<5||sx>this.W-6||sy>this.H-6)return -5;const k=(sy|0)*this.W+(sx|0),o=s.t[k];return o-.7*(this.tot[k]-o)}
+ step(dv){const W=this.W,H=this.H,N=this.N,tot=this.tot;
+  for(const s of this.sp){const g=s.g;if(!s.seed)s.v=Math.max(0,s.v-dv);const act=Math.floor(s.n*Math.min(1,s.v*1.4));
+   for(let i=0;i<act;i++){const x=s.x[i],y=s.y[i];let h=s.h[i];const f=this.sense(s,x,y,h),l=this.sense(s,x,y,h-g.sa),r=this.sense(s,x,y,h+g.sa);
+    if(f>l&&f>r){}else if(f<l&&f<r)h+=(Math.random()<.5?-1:1)*g.ra;else if(l>r)h-=g.ra;else if(r>l)h+=g.ra;h+=(Math.random()-.5)*g.jit;
+    let nx=x+Math.cos(h),ny=y+Math.sin(h);if(nx<2||nx>W-3||ny<2||ny>H-3){h=Math.atan2(H/2-y,W/2-x)+lr(-.8,.8);nx=lc(x,2,W-3);ny=lc(y,2,H-3)}
+    s.x[i]=nx;s.y[i]=ny;s.h[i]=h;const k=(ny|0)*W+(nx|0);s.t[k]=Math.min(s.t[k]+g.dep,10)}}
+  tot.fill(0);for(const s of this.sp){const dec=s.v>0?s.g.dec:Math.min(s.g.dec,.88),t=s.t,n=new Float32Array(N);let sum=0;
+   for(let y=0;y<H;y++){const y0=y*W,ym=(y?y-1:0)*W,yp=(y<H-1?y+1:y)*W;for(let x=0;x<W;x++){const xm=x?x-1:0,xp=x<W-1?x+1:x;const v=(t[ym+xm]+t[ym+x]+t[ym+xp]+t[y0+xm]+t[y0+x]+t[y0+xp]+t[yp+xm]+t[yp+x]+t[yp+xp])/9*dec;n[y0+x]=v;tot[y0+x]+=v;sum+=v}}s.t=n;s.sum=sum}
+  this.sp=this.sp.filter(s=>!(s.v<=0&&s.sum<6))}
+ tick(){this.script();this.step(this.dv());this.draw()}
+ draw(){const W=this.W,H=this.H,N=this.N,tot=this.tot,hm=this.hm,C=this.C,d=this.img.data,B=this.bg,TH=.3;
+  for(let i=0;i<N;i++){const t=tot[i];hm[i]=t<TH?0:Math.min(1,(t-TH)*.45)*(1-Math.exp(-(t-TH)*.5))*4;if(t<TH)continue;let r=0,g=0,b=0,w=0;
+   for(const s of this.sp){const v=s.t[i];if(v<=0)continue;const a=s.ga,c=s.gb,m=Math.min(1,v/5);let pr=a[0]+(c[0]-a[0])*m,pg=a[1]+(c[1]-a[1])*m,pb=a[2]+(c[2]-a[2])*m;
+    if(s.cs<1){const gy=(pr*.3+pg*.55+pb*.15)*.85+25;pr=gy+(pr-gy)*s.cs;pg=gy+(pg-gy)*s.cs;pb=gy+(pb-gy)*s.cs}r+=pr*v;g+=pg*v;b+=pb*v;w+=v}
+   if(w>0){C[i*3]=r/w;C[i*3+1]=g/w;C[i*3+2]=b/w}else hm[i]=0}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=i*4;let br=B[0],bg=B[1],bb=B[2];
+   if(x>=3&&y>=4){const sh=Math.min(1,hm[(y-4)*W+x-3]*.35)*.2;br*=1-sh;bg*=1-sh;bb*=1-sh}
+   const t=tot[i];if(t<TH||hm[i]===0){d[o]=br;d[o+1]=bg;d[o+2]=bb;d[o+3]=255;continue}
+   const xm=x?i-1:i,xp=x<W-1?i+1:i,ym=y?i-W:i,yp=y<H-1?i+W:i;let nx=(hm[xm]-hm[xp])*2.2,ny=(hm[ym]-hm[yp])*2.2;const nm=Math.hypot(nx,ny,1),nz=1/nm;nx/=nm;ny/=nm;
+   const df=Math.max(0,nx*LL[0]+ny*LL[1]+nz*LL[2]),sp=Math.pow(Math.max(0,nx*LH[0]+ny*LH[1]+nz*LH[2]),60),sh=.42+.78*df;
+   let cr=C[i*3]*sh+230*sp,cg=C[i*3+1]*sh+230*sp,cb=C[i*3+2]*sh+230*sp;const ta=Math.min(1,t-TH),a=ta*ta*(3-2*ta)*.95;
+   d[o]=br+(Math.min(255,cr)-br)*a;d[o+1]=bg+(Math.min(255,cg)-bg)*a;d[o+2]=bb+(Math.min(255,cb)-bb)*a;d[o+3]=255}
+  this.ctx.putImageData(this.img,0,0)}}
+const faces=['wild','touch','tame','machine'].map((m,i)=>new Live($('fc'+i),m));
+const zones=['wild','touch','tame','machine','collapse'].map((m,i)=>new Live(document.createElement('canvas'),m,108,150));
+const wc=$('wallc'),wx=wc.getContext('2d');wc.width=520;wc.height=146;
+const thumbs=[...document.querySelectorAll('canvas.thumbc')];
+function vis(el){const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}
+let lf=0;function live(){lf++;if(!document.hidden){
+ if(vis($('stage'))||thumbs.some(vis)){const i=lf%4;faces[i].tick();faces[(i+2)%4].tick();thumbs.forEach((t,k)=>{const c=t.getContext('2d');if(t.width!==150){t.width=150;t.height=150}c.drawImage(faces[k].cv,0,0)})}
+ if(vis(wc)){const z=zones[lf%5];z.tick();wx.fillStyle='#ecebe6';wx.fillRect(0,0,520,146);zones.forEach((zz,k)=>{wx.drawImage(zz.cv,0,0,108,150,k*103,-2,108,150)})}}
+ requestAnimationFrame(live)}
+requestAnimationFrame(live);
+
+const bg=$('culture'),bx=bg.getContext('2d');const GW=220,GH=140,GN=GW*GH,NA=2600;let gt=new Float32Array(GN),mx=-1,my=-1;
+const ax=new Float32Array(NA),ay=new Float32Array(NA),ah=new Float32Array(NA);for(let i=0;i<NA;i++){ax[i]=Math.random()*GW;ay[i]=Math.random()*GH;ah[i]=Math.random()*6.283}
+const goff=document.createElement('canvas');goff.width=GW;goff.height=GH;const gctx=goff.getContext('2d'),gimg=gctx.createImageData(GW,GH);
+function gfit(){bg.width=Math.min(1600,innerWidth);bg.height=Math.round(bg.width*innerHeight/innerWidth)}gfit();addEventListener('resize',gfit);
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*GW;my=e.clientY/innerHeight*GH});
+function gs(x,y){x|=0;y|=0;if(x<0||y<0||x>=GW||y>=GH)return -1;return gt[y*GW+x]}
+let gf=0;function grow(){gf++;if(!still&&!document.hidden){if(mx>=0){for(let k=-2;k<=2;k++)for(let j=-2;j<=2;j++){const x=(mx|0)+j,y=(my|0)+k;if(x>=0&&y>=0&&x<GW&&y<GH)gt[y*GW+x]+=.35}}
+ for(let i=0;i<NA;i++){const x=ax[i],y=ay[i];let h=ah[i];const f=gs(x+Math.cos(h)*6,y+Math.sin(h)*6),l=gs(x+Math.cos(h-.5)*6,y+Math.sin(h-.5)*6),r=gs(x+Math.cos(h+.5)*6,y+Math.sin(h+.5)*6);
+  if(f>l&&f>r){}else if(f<l&&f<r)h+=(Math.random()<.5?-.4:.4);else if(l>r)h-=.4;else if(r>l)h+=.4;h+=(Math.random()-.5)*.2;
+  let nx=x+Math.cos(h)*.8,ny=y+Math.sin(h)*.8;if(nx<0||ny<0||nx>=GW||ny>=GH){h+=Math.PI;nx=x;ny=y}ax[i]=nx;ay[i]=ny;ah[i]=h;gt[(ny|0)*GW+(nx|0)]+=1}
+ const n=new Float32Array(GN);for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let s=0,c=0;for(let k=-1;k<=1;k++){const yy=y+k;if(yy<0||yy>=GH)continue;for(let j=-1;j<=1;j++){const xx=x+j;if(xx<0||xx>=GW)continue;s+=gt[yy*GW+xx];c++}}n[y*GW+x]=s/c*.93}gt=n;
+ if(gf%2===0){const d=gimg.data;for(let i=0;i<GN;i++){const v=Math.min(1,gt[i]*.35);d[i*4]=165;d[i*4+1]=170;d[i*4+2]=178;d[i*4+3]=v*70}gctx.putImageData(gimg,0,0);bx.clearRect(0,0,bg.width,bg.height);bx.imageSmoothingEnabled=true;bx.drawImage(goff,0,0,bg.width,bg.height)}}
+ requestAnimationFrame(grow)}
+requestAnimationFrame(grow);
+
+const MW=340,MH=220,N=MW*MH,CAP=1500,MAXS=10,DV=.0007;
+const rnd=(a,b)=>a+Math.random()*(b-a),gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hsl(h,s,l){h=((h%360)+360)%360/360;s=clamp(s,0,1);l=clamp(l,0,1);const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]}
+const wildG=()=>({sa:rnd(.15,1.3),sd:rnd(2,14),ra:rnd(.1,.9),dec:rnd(.86,.97),dep:rnd(.6,2),h1:rnd(0,360),sat:rnd(.6,.95),lit:rnd(.45,.6),jit:rnd(0,.5)});
+function mut(g){const c={...g};c.sa=clamp(g.sa+gauss()*.12,.08,1.4);c.sd=clamp(g.sd+gauss()*1.5,1.5,16);c.ra=clamp(g.ra+gauss()*.08,.05,1);c.dec=clamp(g.dec+gauss()*.015,.84,.985);c.dep=clamp(g.dep+gauss()*.2,.4,2.5);c.h1=g.h1+gauss()*22;c.sat=clamp(g.sat+gauss()*.06,.5,1);c.lit=clamp(g.lit+gauss()*.04,.4,.65);c.jit=clamp(g.jit+gauss()*.06,0,.6);return c}
+function spec(g,cx,cy,n){const s={g,t:new Float32Array(N),x:new Float32Array(CAP),y:new Float32Array(CAP),h:new Float32Array(CAP),n:Math.min(n,CAP),v:1,ga:hsl(g.h1,g.sat,g.lit+.1),gb:hsl(g.h1+18,g.sat,g.lit-.14),sum:0};
+ for(let i=0;i<CAP;i++){const a=rnd(0,6.283),d=rnd(0,3);s.x[i]=clamp(cx+Math.cos(a)*d,3,MW-4);s.y[i]=clamp(cy+Math.sin(a)*d,3,MH-4);s.h[i]=a}return s}
+let sp=[],tot=new Float32Array(N),picks=0,ap=0,dead=0,machine=true,lastH=-1e9,nextA=0;
 const hm=new Float32Array(N),CR=new Float32Array(N),CG=new Float32Array(N),CB=new Float32Array(N);
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const off=document.createElement('canvas');off.width=MW;off.height=MH;const octx=off.getContext('2d');const img=octx.createImageData(MW,MH);
-function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=Math.max(1,Math.floor(r.width*dpr));cv.height=Math.max(1,Math.floor(r.height*dpr))}
-window.addEventListener('resize',resize);resize();
-function reset(){sp=[];picks=0;apicks=0;dead=0;rings=[];tot.fill(0);nextAuto=performance.now()+4000;
-const q=[[MW*.25,MH*.3],[MW*.75,MH*.3],[MW*.25,MH*.72],[MW*.75,MH*.72]];
-for(const p of q)sp.push(makeSpecies(wildGenome(),p[0],p[1],1200));updateUI()}
-function sense(s,x,y,h){let xx=((x+Math.cos(h)*s.g.sd)|0)%MW,yy=((y+Math.sin(h)*s.g.sd)|0)%MH;if(xx<0)xx+=MW;if(yy<0)yy+=MH;const k=yy*MW+xx;const own=s.t[k];return own-0.7*(tot[k]-own)}
-function step(){
-for(const s of sp){const g=s.g;s.v=Math.max(0,s.v-DECAY_V);const active=Math.floor(s.n*Math.min(1,s.v*1.4));
-for(let i=0;i<active;i++){const x=s.x[i],y=s.y[i];let h=s.h[i];
-const f=sense(s,x,y,h),l=sense(s,x,y,h-g.sa),r=sense(s,x,y,h+g.sa);
-if(f>l&&f>r){}else if(f<l&&f<r)h+=(Math.random()<.5?-1:1)*g.ra;else if(l>r)h-=g.ra;else if(r>l)h+=g.ra;
-h+=(Math.random()-.5)*g.jit;
-const nx=(x+Math.cos(h)+MW)%MW,ny=(y+Math.sin(h)+MH)%MH;s.x[i]=nx;s.y[i]=ny;s.h[i]=h;
-const k=(ny|0)*MW+(nx|0);s.t[k]=Math.min(s.t[k]+g.dep,10)}}
-tot.fill(0);
-for(const s of sp){const dec=s.v>0?s.g.dec:Math.min(s.g.dec,.9);s.t=blur(s.t,dec);let sum=0;const t=s.t;for(let k=0;k<N;k++){tot[k]+=t[k];sum+=t[k]}s.sum=sum}
-const before=sp.length;sp=sp.filter(s=>!(s.v<=0&&s.sum<20));if(sp.length<before){dead+=before-sp.length;updateUI()}}
-const L=(()=>{const v=[-.55,-.6,.58],m=Math.hypot(...v);return v.map(a=>a/m)})();
-const Hv=(()=>{const v=[L[0],L[1],L[2]+1],m=Math.hypot(...v);return v.map(a=>a/m)})();
-function prepHM(){for(let i=0;i<N;i++){const t=tot[i];hm[i]=t<.05?0:Math.min(1,t*.45)*(1-Math.exp(-t*.5))*4;
-if(t<.05)continue;let r=0,g=0,b=0,w=0;
-for(const s of sp){const v=s.t[i];if(v<=0)continue;const a=s.ga,c=s.gb;const m2=Math.min(1,v/5);
-r+=(a[0]+(c[0]-a[0])*m2)*v;g+=(a[1]+(c[1]-a[1])*m2)*v;b+=(a[2]+(c[2]-a[2])*m2)*v;w+=v}
-if(w>0){CR[i]=r/w;CG[i]=g/w;CB[i]=b/w}else{CR[i]=243;CG[i]=238;CB[i]=228;hm[i]=0}}}
-function render(){prepHM();const d=img.data;
-for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x,o=i*4;let br=243,bg=238,bb=228;
-const sx=x-4,sy=y-5;if(sx>=0&&sy>=0){const sh=Math.min(1,hm[sy*MW+sx]*.35)*.22;br*=1-sh;bg*=1-sh;bb*=1-sh}
-const t=tot[i];if(t<.05||hm[i]===0&&CR[i]===243){d[o]=br;d[o+1]=bg;d[o+2]=bb;d[o+3]=255;continue}
-const xm=x>0?i-1:i,xp=x<MW-1?i+1:i,ym=y>0?i-MW:i,yp=y<MH-1?i+MW:i;
-let nx=(hm[xm]-hm[xp])*2.2,ny=(hm[ym]-hm[yp])*2.2,nz=1;const nm=Math.hypot(nx,ny,nz);nx/=nm;ny/=nm;nz/=nm;
-const diff=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]),spc=Math.pow(Math.max(0,nx*Hv[0]+ny*Hv[1]+nz*Hv[2]),60);
-const sh=.42+.78*diff;let cr=CR[i]*sh+255*spc*.9,cg=CG[i]*sh+255*spc*.9,cb=CB[i]*sh+255*spc*.9;
-const rim=Math.max(0,1-nz)*.35;cr+=(255-cr)*rim*.4;cg+=(255-cg)*rim*.4;cb+=(255-cb)*rim*.4;
-const a=Math.min(1,t*.8)*.95;
-d[o]=br+(Math.min(255,cr)-br)*a;d[o+1]=bg+(Math.min(255,cg)-bg)*a;d[o+2]=bb+(Math.min(255,cb)-bb)*a;d[o+3]=255}
-octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height);
-const k=cv.width/MW;
-for(const rg of rings){ctx.beginPath();ctx.arc(rg.x*k,rg.y*k,rg.r*k/2,0,6.283);const dpr=window.devicePixelRatio||1;ctx.setLineDash(rg.auto?[4*dpr,4*dpr]:[]);ctx.strokeStyle=rg.auto?'rgba(40,70,120,'+rg.a+')':'rgba(40,40,40,'+rg.a+')';ctx.lineWidth=1*dpr;ctx.stroke();ctx.setLineDash([]);rg.r+=1.2;rg.a-=.012}
-rings=rings.filter(r=>r.a>0)}
-function pickAt(clientX,clientY){const b=cv.getBoundingClientRect();const x=(clientX-b.left)/b.width*MW,y=(clientY-b.top)/b.height*MH;
-if(x<0||y<0||x>=MW||y>=MH)return;lastHuman=performance.now();pickSim(x,y,false)}
-function autoPick(){const alive=sp.filter(s=>s.v>0);if(!alive.length){reset();return}
-let tw=0;for(const s of alive)tw+=s.sum;let r=Math.random()*tw,s=alive[0];for(const a of alive){r-=a.sum;if(r<=0){s=a;break}}
-let bx=MW/2,by=MH/2,bv=-1;const act=Math.max(1,Math.floor(s.n*Math.min(1,s.v*1.4)));
-for(let j=0;j<40;j++){const q=(Math.random()*act)|0;const v=s.t[(s.y[q]|0)*MW+(s.x[q]|0)];if(v>bv){bv=v;bx=s.x[q];by=s.y[q]}}
-pickSim(bx,by,true)}
-function pickSim(x,y,isAuto){
-const k=(y|0)*MW+(x|0);let best=null,bv=0.05;for(const s of sp){if(s.v>0&&s.t[k]>bv){bv=s.t[k];best=s}}
-if(!best){let bd=1e9;for(const s of sp){if(s.v<=0)continue;for(let j=0;j<60;j++){const q=(Math.random()*s.n)|0;const dx=s.x[q]-x,dy=s.y[q]-y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=s}}}}
-if(!best)return;best.v=1;
-if(sp.filter(s=>s.v>0).length>=MAXS){let w=null;for(const s of sp)if(s!==best&&s.v>0&&(!w||s.v<w.v))w=s;if(w)w.v=0}
-sp.push(makeSpecies(mutate(best.g),x,y,1000));
-if(isAuto)apicks++;else picks++;rings.push({x,y,r:4,a:.6,auto:isAuto});updateUI()}
-cv.addEventListener('click',e=>pickAt(e.clientX,e.clientY));
-function updateUI(){document.getElementById('picks').textContent=picks;document.getElementById('apicks').textContent=apicks;
-document.getElementById('alive').textContent=sp.filter(s=>s.v>0).length;document.getElementById('dead').textContent=dead;
-const lg=document.getElementById('legend');lg.innerHTML='';
-for(const s of sp){if(s.v<=0)continue;const c=s.ga;const dot=document.createElement('span');
-dot.style.background='rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';lg.appendChild(dot)}}
-document.getElementById('reset').onclick=reset;
-const ab=document.getElementById('auto');ab.onclick=()=>{auto=!auto;ab.classList.toggle('on',auto);ab.textContent=auto?'Auto: on':'Auto: off';nextAuto=performance.now()+2000};
-let fc=0;function loop(){const now=performance.now();if(auto&&now-lastHuman>6000&&now>nextAuto){autoPick();nextAuto=now+rnd(3500,6500)}step();render();if(++fc%30===0)updateUI();requestAnimationFrame(loop)}
-reset();loop();
+const cv=$('sim'),ctx=cv.getContext('2d'),off=document.createElement('canvas');off.width=MW;off.height=MH;const octx=off.getContext('2d'),img=octx.createImageData(MW,MH);
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*d|0);cv.height=Math.max(1,r.height*d|0)}
+const ro=new ResizeObserver(fit);ro.observe(cv);
+function reset(){sp=[];picks=0;ap=0;dead=0;tot.fill(0);nextA=performance.now()+4000;[[.25,.3],[.75,.3],[.25,.72],[.75,.72]].forEach(p=>sp.push(spec(wildG(),p[0]*MW,p[1]*MH,1200)));ui()}
+function sense(s,x,y,h){const sx=x+Math.cos(h)*s.g.sd,sy=y+Math.sin(h)*s.g.sd;if(sx<4||sy<4||sx>MW-5||sy>MH-5)return -5;const k=(sy|0)*MW+(sx|0),o=s.t[k];return o-.7*(tot[k]-o)}
+function step(){for(const s of sp){const g=s.g;s.v=Math.max(0,s.v-DV);const act=Math.floor(s.n*Math.min(1,s.v*1.4));
+ for(let i=0;i<act;i++){const x=s.x[i],y=s.y[i];let h=s.h[i];const f=sense(s,x,y,h),l=sense(s,x,y,h-g.sa),r=sense(s,x,y,h+g.sa);
+  if(f>l&&f>r){}else if(f<l&&f<r)h+=(Math.random()<.5?-1:1)*g.ra;else if(l>r)h-=g.ra;else if(r>l)h+=g.ra;h+=(Math.random()-.5)*g.jit;
+  let nx=x+Math.cos(h),ny=y+Math.sin(h);if(nx<2||nx>MW-3||ny<2||ny>MH-3){h=Math.atan2(MH/2-y,MW/2-x)+rnd(-.8,.8);nx=clamp(x,2,MW-3);ny=clamp(y,2,MH-3)}
+  s.x[i]=nx;s.y[i]=ny;s.h[i]=h;const k=(ny|0)*MW+(nx|0);s.t[k]=Math.min(s.t[k]+g.dep,10)}}
+ tot.fill(0);for(const s of sp){const dec=s.v>0?s.g.dec:Math.min(s.g.dec,.9),t=s.t,n=new Float32Array(N);let sum=0;
+  for(let y=0;y<MH;y++){const y0=y*MW,ym=(y?y-1:0)*MW,yp=(y<MH-1?y+1:y)*MW;for(let x=0;x<MW;x++){const xm=x?x-1:0,xp=x<MW-1?x+1:x;const v=(t[ym+xm]+t[ym+x]+t[ym+xp]+t[y0+xm]+t[y0+x]+t[y0+xp]+t[yp+xm]+t[yp+x]+t[yp+xp])/9*dec;n[y0+x]=v;tot[y0+x]+=v;sum+=v}}s.t=n;s.sum=sum}
+ const b=sp.length;sp=sp.filter(s=>!(s.v<=0&&s.sum<20));if(sp.length<b){dead+=b-sp.length;ui()}}
+const Lv=[-.55,-.6,.58].map((a,_,v)=>a/Math.hypot(...v)),Hv=[Lv[0],Lv[1],Lv[2]+1].map((a,_,v)=>a/Math.hypot(...v));
+function render(){for(let i=0;i<N;i++){const t=tot[i];hm[i]=t<.05?0:Math.min(1,t*.45)*(1-Math.exp(-t*.5))*4;if(t<.05)continue;let r=0,g=0,b=0,w=0;
+ for(const s of sp){const v=s.t[i];if(v<=0)continue;const a=s.ga,c=s.gb,m=Math.min(1,v/5);r+=(a[0]+(c[0]-a[0])*m)*v;g+=(a[1]+(c[1]-a[1])*m)*v;b+=(a[2]+(c[2]-a[2])*m)*v;w+=v}
+ if(w>0){CR[i]=r/w;CG[i]=g/w;CB[i]=b/w}else hm[i]=0}
+ const d=img.data;for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x,o=i*4;let br=243,bg2=238,bb=228;
+  if(x>=4&&y>=5){const sh=Math.min(1,hm[(y-5)*MW+x-4]*.35)*.22;br*=1-sh;bg2*=1-sh;bb*=1-sh}
+  const t=tot[i];if(t<.05||hm[i]===0){d[o]=br;d[o+1]=bg2;d[o+2]=bb;d[o+3]=255;continue}
+  const xm=x?i-1:i,xp=x<MW-1?i+1:i,ym=y?i-MW:i,yp=y<MH-1?i+MW:i;let nx=(hm[xm]-hm[xp])*2.2,ny=(hm[ym]-hm[yp])*2.2;const nm=Math.hypot(nx,ny,1),nz=1/nm;nx/=nm;ny/=nm;
+  const df=Math.max(0,nx*Lv[0]+ny*Lv[1]+nz*Lv[2]),s2=Math.pow(Math.max(0,nx*Hv[0]+ny*Hv[1]+nz*Hv[2]),60),sh=.42+.78*df;
+  let cr=CR[i]*sh+230*s2,cg=CG[i]*sh+230*s2,cb=CB[i]*sh+230*s2;const rim=Math.max(0,1-nz)*.14;cr+=(255-cr)*rim;cg+=(255-cg)*rim;cb+=(255-cb)*rim;
+  const a=Math.min(1,t*.8)*.95;d[o]=br+(Math.min(255,cr)-br)*a;d[o+1]=bg2+(Math.min(255,cg)-bg2)*a;d[o+2]=bb+(Math.min(255,cb)-bb)*a;d[o+3]=255}
+ octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height)}
+function pick(x,y,isA){const k=(y|0)*MW+(x|0);let best=null,bv=.05;for(const s of sp)if(s.v>0&&s.t[k]>bv){bv=s.t[k];best=s}
+ if(!best){let bd=1e9;for(const s of sp){if(s.v<=0)continue;for(let j=0;j<60;j++){const q=Math.random()*s.n|0,dx=s.x[q]-x,dy=s.y[q]-y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=s}}}}
+ if(!best)return;best.v=1;if(sp.filter(s=>s.v>0).length>=MAXS){let w=null;for(const s of sp)if(s!==best&&s.v>0&&(!w||s.v<w.v))w=s;if(w)w.v=0}
+ sp.push(spec(mut(best.g),x,y,1000));isA?ap++:picks++;ui()}
+function autoPick(){const al=sp.filter(s=>s.v>0);if(!al.length){reset();return}let tw=0;al.forEach(s=>tw+=s.sum);let r=Math.random()*tw,s=al[0];for(const a of al){r-=a.sum;if(r<=0){s=a;break}}
+ let bx2=MW/2,by2=MH/2,bv=-1;const act=Math.max(1,Math.floor(s.n*Math.min(1,s.v*1.4)));for(let j=0;j<40;j++){const q=Math.random()*act|0,v=s.t[(s.y[q]|0)*MW+(s.x[q]|0)];if(v>bv){bv=v;bx2=s.x[q];by2=s.y[q]}}pick(bx2,by2,true)}
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect();lastH=performance.now();pick((e.clientX-b.left)/b.width*MW,(e.clientY-b.top)/b.height*MH,false)});
+function ui(){$('sPick').textContent=picks;$('sAuto').textContent=ap;$('sAlive').textContent=sp.filter(s=>s.v>0).length;$('sDead').textContent=dead}
+const bA=$('bAuto');bA.addEventListener('click',()=>{machine=!machine;bA.setAttribute('aria-pressed',machine);bA.textContent=machine?'Machine: on':'Machine: off';nextA=performance.now()+2000});
+$('bReset').addEventListener('click',reset);
+let visible=false;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(cv);
+let fc=0;function loop(){if(visible&&!document.hidden){const now=performance.now();if(machine&&now-lastH>6000&&now>nextA){autoPick();nextA=now+rnd(3500,6500)}step();render();if(++fc%30===0)ui()}requestAnimationFrame(loop)}
+reset();fit();loop();
+}
 </script>
 </body>
 </html>
