@@ -51,7 +51,7 @@ main,footer{position:relative;z-index:1}
 .face .wait{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#6b6760;font-size:14px;text-align:center;padding:16px}
 .missing .wait{display:flex}
 .face .tag{position:absolute;left:10px;bottom:8px;font-size:12px;color:rgba(0,0,0,.55)}
-.f0{transform:translateZ(calc(var(--s)/2))}.f1{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f2{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f0{transform:translateZ(calc(var(--s)/2))}.f1{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f2{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}.f4{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.f5{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
 .hint{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px;align-items:center}
 #capT{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
 .hintsub{font-size:12px}
@@ -79,6 +79,8 @@ main,footer{position:relative;z-index:1}
       <div class="face f1"><canvas id="fc1" aria-hidden="true"></canvas></div>
       <div class="face f2"><canvas id="fc2" aria-hidden="true"></canvas></div>
       <div class="face f3"><canvas id="fc3" aria-hidden="true"></canvas></div>
+      <div class="face f4"><canvas id="fc4" aria-hidden="true"></canvas></div>
+      <div class="face f5"><canvas id="fc5" aria-hidden="true"></canvas></div>
     </div>
     <div class="hint"><span id="capT"></span><span class="hintsub">Drag to turn the cube</span></div>
   </div>
@@ -180,11 +182,11 @@ $('specs').innerHTML=CH.map(c=>'<article class="spec"><div class="num">Specimen 
 
 const cube=$('cube'),stage=$('stage');let ry=30,rx=-14,ty=30,tx=-14,vy=0,drag=false,lx=0,ly=0,lastInput=0,auto=0;
 function face(){return ((Math.round(-(ry-30)/90)%4)+4)%4}
-function label(){const i=face();$('nowT').textContent=CH[i].n+' · '+CH[i].t;$('nowL').textContent=CH[i].l;$('capT').textContent='Side 0'+(i+1)+' · '+CH[i].t+' · chosen by '+['nobody','a human','a human','a machine'][i];$('chips').querySelectorAll('.chip').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+function label(){const i=face();$('nowT').textContent=CH[i].n+' · '+CH[i].t;$('nowL').textContent=CH[i].l;$('capT').textContent=rx<-38?'Top · Collapse · the dish empties':rx>38?'Underside · Return · one wild spore lands':'Side 0'+(i+1)+' · '+CH[i].t+' · chosen by '+['nobody','a human','a human','a machine'][i];$('chips').querySelectorAll('.chip').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
 function goFace(i){const cur=face();let d=i-cur;if(d<-1)d+=4;if(d>2)d-=4;ty=Math.round((ry-30)/90)*90+30-d*90;tx=-14;vy=0}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;goFace(+b.dataset.i);lastInput=performance.now()});
 stage.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;vy=0;stage.setPointerCapture(e.pointerId)});
-stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;ry+=dx*.35;rx=Math.max(-36,Math.min(20,rx-dy*.25));ty=ry;tx=rx;vy=dx*.35;lastInput=performance.now()});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;ry+=dx*.35;rx=Math.max(-70,Math.min(70,rx-dy*.25));ty=ry;tx=rx;vy=dx*.35;lastInput=performance.now()});
 const end=()=>{if(!drag)return;drag=false;lastInput=performance.now()};stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.tabIndex=0;stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){goFace((face()+1)%4)}if(e.key==='ArrowLeft'){goFace((face()+3)%4)}});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,17 +200,18 @@ const lr=(a,b)=>a+Math.random()*(b-a),lg=()=>(Math.random()+Math.random()+Math.r
 function lh(h,s,l){h=((h%360)+360)%360/360;s=lc(s,0,1);l=lc(l,0,1);const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]}
 const lw=h=>({sa:lr(.2,1.2),sd:lr(2,9),ra:lr(.15,.9),dec:lr(.86,.95),dep:lr(.7,1.6),h1:h===undefined?lr(0,360):h,sat:lr(.7,1),lit:lr(.46,.58),jit:lr(.1,.5)});
 function lm(g,hs){const c={...g};c.sa=lc(g.sa+lg()*.1,.1,1.3);c.sd=lc(g.sd+lg()*1.2,1.5,10);c.ra=lc(g.ra+lg()*.07,.08,1);c.dec=lc(g.dec+lg()*.01,.84,.97);c.dep=lc(g.dep+lg()*.15,.5,2);c.h1=g.h1+lg()*hs;c.jit=lc(g.jit+lg()*.05,0,.55);return c}
-const LBG={wild:[243,239,231],touch:[243,239,231],tame:[241,238,232],machine:[239,236,229],collapse:[240,238,233]};const LMS={wild:.62,touch:.7,tame:.8,machine:.72,collapse:.6};
+const LBG={wild:[243,239,231],touch:[243,239,231],tame:[241,238,232],machine:[239,236,229],collapse:[240,238,233],ret:[243,239,231]};const LMS={wild:.62,touch:.7,tame:.8,machine:.72,collapse:.6,ret:.7};
 const LL=[-.55,-.6,.58].map((a,_,v)=>a/Math.hypot(...v)),LH=[LL[0],LL[1],LL[2]+1].map((a,_,v)=>a/Math.hypot(...v));
 class Live{constructor(cv,mode,W,H){this.cv=cv;this.ctx=cv.getContext('2d');this.W=W||LS;this.H=H||LS;this.N=this.W*this.H;this.OW=this.W*U;this.OH=this.H*U;cv.width=this.OW;cv.height=this.OH;this.img=this.ctx.createImageData(this.OW,this.OH);this.oh=new Float32Array(this.OW*this.OH);this.ot=new Float32Array(this.OW*this.OH);this.oc=new Float32Array(this.OW*this.OH*3);this.mode=mode;this.bg=LBG[mode];this.ms=LMS[mode];this.tot=new Float32Array(this.N);this.hm=new Float32Array(this.N);this.C=new Float32Array(this.N*3);this.reset()}
  sp_(g,cx,cy,n,lin,spread){const A=600,ms=this.ms||1,s={g,t:new Float32Array(this.N),x:new Float32Array(A),y:new Float32Array(A),h:new Float32Array(A),n:Math.min((n*Math.min(1,this.N/LN))|0,A),v:1,lin:!!lin,cs:this.mode==='collapse'?.3:1,seed:false,ga:lh(g.h1,g.sat*ms,g.lit+.1),gb:lh(g.h1+18,g.sat*ms,g.lit-.14)};spread=spread||2.5;
   cx=lc(cx,8,this.W-8);cy=lc(cy,8,this.H-8);for(let i=0;i<A;i++){const a=lr(0,6.283),d=spread*Math.sqrt(Math.random());s.x[i]=cx+Math.cos(a)*d;s.y[i]=cy+Math.sin(a)*d;s.h[i]=a}this.sp.push(s);return s}
  reset(){this.sp=[];this.tot.fill(0);this.f=0;this.empty=0;this.landed=false;const m=this.mode,W=this.W,H=this.H;
-  if(m==='collapse'){const g=lw(98);g.dep=1.5;g.dec=.94;for(let k=0;k<3;k++)this.sp_(lm(g,4),lr(.25,.75)*W,lr(.25,.75)*H,600);this.pre(220)}
+  if(m==='ret'){const s=this.sp_(lw(),W/2,H/2,420);s.seed=true;this.pre(60)}
+  else if(m==='collapse'){const g=lw(98);g.dep=.9;g.dec=.93;for(let k=0;k<3;k++)this.sp_(lm(g,4),lr(.25,.75)*W,lr(.25,.75)*H,600);this.pre(220)}
   else if(m==='machine'){for(let k=0;k<4;k++){const g=lw(98+lr(-5,5));g.sa=lr(.08,.18);g.ra=.1;g.jit=0;g.sd=lr(6,9);g.dep=1;g.dec=.93;g.sat=.72;this.sp_(g,lr(.15,.85)*W,lr(.15,.85)*H,260)}this.pre(200)}
   else{const n=m==='wild'?7:6;for(let k=0;k<n;k++)this.sp_(lw(k*360/n+lr(-15,15)),lr(.15,.85)*W,lr(.15,.85)*H,400);if(m!=='wild')this.pre(220)}}
  pre(n){for(let i=0;i<n;i++)this.step(0)}
- dv(){return{wild:0,touch:0,tame:.0012,machine:.0015,collapse:.0008}[this.mode]}
+ dv(){return{wild:0,touch:0,tame:.0012,machine:.0015,collapse:.0008,ret:0}[this.mode]}
  dense(s){let bx=this.W/2,by=this.H/2,bv=-1;const act=Math.max(1,Math.floor(s.n*Math.min(1,s.v*1.4)));for(let j=0;j<25;j++){const q=Math.random()*act|0,x=s.x[q],y=s.y[q];if(x<10||y<10||x>this.W-10||y>this.H-10)continue;const v=s.t[(y|0)*this.W+(x|0)];if(v>bv){bv=v;bx=x;by=y}}return[bx,by]}
  cull(keep,max){const al=this.sp.filter(q=>q.v>0);if(al.length>=max){let w=null;for(const q of al)if(q!==keep&&(!w||q.v<w.v))w=q;if(w)w.v=0}}
  script(){const f=++this.f,m=this.mode,al=this.sp.filter(s=>s.v>0);
@@ -252,13 +255,13 @@ class Live{constructor(cv,mode,W,H){this.cv=cv;this.ctx=cv.getContext('2d');this
    let cr=oc[i*3]*sh+120*sp,cg=oc[i*3+1]*sh+120*sp,cb=oc[i*3+2]*sh+120*sp;const ta=Math.min(1,(t-TH)*1.3),a=ta*ta*(3-2*ta)*.93;
    d[o]=br+(Math.min(255,cr)-br)*a;d[o+1]=bg+(Math.min(255,cg)-bg)*a;d[o+2]=bb+(Math.min(255,cb)-bb)*a;d[o+3]=255}
   this.ctx.putImageData(this.img,0,0)}}
-const faces=['wild','touch','tame','machine'].map((m,i)=>new Live($('fc'+i),m));
+const faces=['wild','touch','tame','machine','collapse','ret'].map((m,i)=>new Live($('fc'+i),m));
 const zones=['wild','touch','tame','machine','collapse'].map((m,i)=>new Live(document.createElement('canvas'),m,108,150));
 const wc=$('wallc'),wx=wc.getContext('2d');wc.width=1560;wc.height=438;
 const thumbs=[...document.querySelectorAll('canvas.thumbc')];
 function vis(el){const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}
 let lf=0;function live(){lf++;if(!document.hidden){
- if(vis($('stage'))||thumbs.some(vis)){const i=lf%4;faces[i].tick();faces[(i+2)%4].tick();thumbs.forEach((t,k)=>{const c=t.getContext('2d');const fv=faces[k].cv;if(t.width!==fv.width){t.width=fv.width;t.height=fv.height}c.drawImage(fv,0,0)})}
+ if(vis($('stage'))||thumbs.some(vis)){const i=lf%4;faces[i].tick();faces[(i+2)%4].tick();if(lf%3===0)faces[4+(lf/3|0)%2].tick();thumbs.forEach((t,k)=>{const c=t.getContext('2d');const fv=faces[k].cv;if(t.width!==fv.width){t.width=fv.width;t.height=fv.height}c.drawImage(fv,0,0)})}
  if(vis(wc)){const z=zones[lf%5];z.tick();wx.fillStyle='#efede8';wx.fillRect(0,0,1560,438);zones.forEach((zz,k)=>{wx.drawImage(zz.cv,0,0,zz.cv.width,zz.cv.height,k*309,-6,324,450)})}}
  requestAnimationFrame(live)}
 requestAnimationFrame(live);
