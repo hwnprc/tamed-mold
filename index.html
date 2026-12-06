@@ -13,7 +13,7 @@
   #hud b { color: #2b2a27; font-weight: 500; }
   #legend { display: flex; gap: 6px; }
   #legend span { width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,.12); display: inline-block; }
-  #title { position: absolute; left: 20px; top: 16px; font-size: 14px; color: #6b6860; pointer-events: none; }
+  #title { position: absolute; left: 20px; top: 16px; right: 200px; font-size: 14px; color: #6b6860; pointer-events: none; }
   #title b { color: #2b2a27; font-weight: 500; }
   #reset { position: absolute; right: 20px; top: 14px; background: transparent; border: 0.5px solid rgba(0,0,0,.25); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: #2b2a27; cursor: pointer; font-family: inherit; }
   #reset:hover { background: rgba(0,0,0,.05); }
@@ -30,31 +30,31 @@
   </div>
 </div>
 <script>
-const MW=340,MH=220,CAP=1500,MAXS=10,DECAY_V=0.0007;
+const MW=340,MH=220,N=MW*MH,CAP=1500,MAXS=10,DECAY_V=0.0007;
 function rnd(a,b){return a+Math.random()*(b-a)}
 function gauss(){return (Math.random()+Math.random()+Math.random()-1.5)*1.4}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function hsl(h,s,l){h=((h%360)+360)%360/360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return [f(0),f(8),f(4)]}
-function wildGenome(){return{sa:rnd(.15,1.3),sd:rnd(2,14),ra:rnd(.1,.9),dec:rnd(.85,.97),dep:rnd(.5,2),h1:rnd(0,360),h2:rnd(0,360),sat:rnd(.2,.9),lit:rnd(.25,.6),jit:rnd(0,.5)}}
+function hsl(h,s,l){h=((h%360)+360)%360/360;s=clamp(s,0,1);l=clamp(l,0,1);const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return [f(0),f(8),f(4)]}
+function wildGenome(){return{sa:rnd(.15,1.3),sd:rnd(2,14),ra:rnd(.1,.9),dec:rnd(.86,.97),dep:rnd(.6,2),h1:rnd(0,360),sat:rnd(.6,.95),lit:rnd(.45,.6),jit:rnd(0,.5)}}
 function mutate(g){const c={...g};
 c.sa=clamp(g.sa+gauss()*.12,.08,1.4);c.sd=clamp(g.sd+gauss()*1.5,1.5,16);c.ra=clamp(g.ra+gauss()*.08,.05,1);
-c.dec=clamp(g.dec+gauss()*.015,.83,.985);c.dep=clamp(g.dep+gauss()*.2,.3,2.5);
-c.h1=g.h1+gauss()*22;c.h2=g.h2+gauss()*22;c.sat=clamp(g.sat+gauss()*.08,.1,.95);c.lit=clamp(g.lit+gauss()*.06,.2,.7);
+c.dec=clamp(g.dec+gauss()*.015,.84,.985);c.dep=clamp(g.dep+gauss()*.2,.4,2.5);
+c.h1=g.h1+gauss()*22;c.sat=clamp(g.sat+gauss()*.06,.5,1);c.lit=clamp(g.lit+gauss()*.04,.4,.65);
 c.jit=clamp(g.jit+gauss()*.06,0,.6);return c}
-function blur(t,dec){const w=MW,h=MH,n=new Float32Array(w*h);
+function blur(t,dec){const w=MW,h=MH,n=new Float32Array(N);
 for(let y=0;y<h;y++){const ym=((y-1+h)%h)*w,y0=y*w,yp=((y+1)%h)*w;
 for(let x=0;x<w;x++){const xm=(x-1+w)%w,xp=(x+1)%w;
 n[y0+x]=(t[ym+xm]+t[ym+x]+t[ym+xp]+t[y0+xm]+t[y0+x]+t[y0+xp]+t[yp+xm]+t[yp+x]+t[yp+xp])/9*dec}}return n}
-function makeSpecies(g,cx,cy,n){const s={g,t:new Float32Array(MW*MH),x:new Float32Array(CAP),y:new Float32Array(CAP),h:new Float32Array(CAP),n:Math.min(n,CAP),v:1,
-c1:hsl(g.h1,g.sat,g.lit+.15),c2:hsl(g.h2,g.sat,g.lit)};
+function makeSpecies(g,cx,cy,n){const s={g,t:new Float32Array(N),x:new Float32Array(CAP),y:new Float32Array(CAP),h:new Float32Array(CAP),n:Math.min(n,CAP),v:1,
+ga:hsl(g.h1,g.sat,g.lit+.1),gb:hsl(g.h1+18,g.sat,g.lit-.14)};
 for(let i=0;i<CAP;i++){const a=rnd(0,6.283),d=rnd(0,3);s.x[i]=(cx+Math.cos(a)*d+MW)%MW;s.y[i]=(cy+Math.sin(a)*d+MH)%MH;s.h[i]=a}return s}
-let sp=[],tot=new Float32Array(MW*MH),picks=0,dead=0,rings=[];
+let sp=[],tot=new Float32Array(N),picks=0,dead=0,rings=[];
+const hm=new Float32Array(N),CR=new Float32Array(N),CG=new Float32Array(N),CB=new Float32Array(N);
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const off=document.createElement('canvas');off.width=MW;off.height=MH;const octx=off.getContext('2d');const img=octx.createImageData(MW,MH);
-let dispW=0,dispH=0;
 function resize(){const dpr=window.devicePixelRatio||1;const vw=window.innerWidth,vh=window.innerHeight;
-const scale=Math.min(vw/MW,vh/MH);dispW=Math.floor(MW*scale);dispH=Math.floor(MH*scale);
-cv.style.width=dispW+'px';cv.style.height=dispH+'px';cv.width=Math.floor(dispW*dpr);cv.height=Math.floor(dispH*dpr);ctx.imageSmoothingEnabled=true}
+const scale=Math.min(vw/MW,vh/MH);const w=Math.floor(MW*scale),h=Math.floor(MH*scale);
+cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.floor(w*dpr);cv.height=Math.floor(h*dpr)}
 window.addEventListener('resize',resize);resize();
 function reset(){sp=[];picks=0;dead=0;rings=[];tot.fill(0);
 const q=[[MW*.25,MH*.3],[MW*.75,MH*.3],[MW*.25,MH*.72],[MW*.75,MH*.72]];
@@ -69,23 +69,35 @@ h+=(Math.random()-.5)*g.jit;
 const nx=(x+Math.cos(h)+MW)%MW,ny=(y+Math.sin(h)+MH)%MH;s.x[i]=nx;s.y[i]=ny;s.h[i]=h;
 const k=(ny|0)*MW+(nx|0);s.t[k]=Math.min(s.t[k]+g.dep,10)}}
 tot.fill(0);
-for(const s of sp){const dec=s.v>0?s.g.dec:Math.min(s.g.dec,.9);s.t=blur(s.t,dec);let sum=0;const t=s.t;for(let k=0;k<t.length;k++){tot[k]+=t[k];sum+=t[k]}s.sum=sum}
+for(const s of sp){const dec=s.v>0?s.g.dec:Math.min(s.g.dec,.9);s.t=blur(s.t,dec);let sum=0;const t=s.t;for(let k=0;k<N;k++){tot[k]+=t[k];sum+=t[k]}s.sum=sum}
 const before=sp.length;sp=sp.filter(s=>!(s.v<=0&&s.sum<20));if(sp.length<before){dead+=before-sp.length;updateUI()}}
-function render(){const d=img.data;
-for(let i=0;i<MW*MH;i++){let r=243,gg=238,bb=228;
-for(const s of sp){const v=s.t[i];if(v<.03)continue;const a=s.c1,b=s.c2;
-const m=Math.min(1,v*.5);r+=(a[0]-r)*m;gg+=(a[1]-gg)*m;bb+=(a[2]-bb)*m;
-if(v>2){const m2=Math.min(1,(v-2)*.3);r+=(b[0]-r)*m2;gg+=(b[1]-gg)*m2;bb+=(b[2]-bb)*m2}}
-d[i*4]=r;d[i*4+1]=gg;d[i*4+2]=bb;d[i*4+3]=255}
-octx.putImageData(img,0,0);ctx.drawImage(off,0,0,cv.width,cv.height);
+const L=(()=>{const v=[-.55,-.6,.58],m=Math.hypot(...v);return v.map(a=>a/m)})();
+const Hv=(()=>{const v=[L[0],L[1],L[2]+1],m=Math.hypot(...v);return v.map(a=>a/m)})();
+function prepHM(){for(let i=0;i<N;i++){const t=tot[i];hm[i]=t<.05?0:Math.min(1,t*.45)*(1-Math.exp(-t*.5))*4;
+if(t<.05)continue;let r=0,g=0,b=0,w=0;
+for(const s of sp){const v=s.t[i];if(v<=0)continue;const a=s.ga,c=s.gb;const m2=Math.min(1,v/5);
+r+=(a[0]+(c[0]-a[0])*m2)*v;g+=(a[1]+(c[1]-a[1])*m2)*v;b+=(a[2]+(c[2]-a[2])*m2)*v;w+=v}
+if(w>0){CR[i]=r/w;CG[i]=g/w;CB[i]=b/w}else{CR[i]=243;CG[i]=238;CB[i]=228;hm[i]=0}}}
+function render(){prepHM();const d=img.data;
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x,o=i*4;let br=243,bg=238,bb=228;
+const sx=x-4,sy=y-5;if(sx>=0&&sy>=0){const sh=Math.min(1,hm[sy*MW+sx]*.35)*.22;br*=1-sh;bg*=1-sh;bb*=1-sh}
+const t=tot[i];if(t<.05||hm[i]===0&&CR[i]===243){d[o]=br;d[o+1]=bg;d[o+2]=bb;d[o+3]=255;continue}
+const xm=x>0?i-1:i,xp=x<MW-1?i+1:i,ym=y>0?i-MW:i,yp=y<MH-1?i+MW:i;
+let nx=(hm[xm]-hm[xp])*2.2,ny=(hm[ym]-hm[yp])*2.2,nz=1;const nm=Math.hypot(nx,ny,nz);nx/=nm;ny/=nm;nz/=nm;
+const diff=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]),spc=Math.pow(Math.max(0,nx*Hv[0]+ny*Hv[1]+nz*Hv[2]),60);
+const sh=.42+.78*diff;let cr=CR[i]*sh+255*spc*.9,cg=CG[i]*sh+255*spc*.9,cb=CB[i]*sh+255*spc*.9;
+const rim=Math.max(0,1-nz)*.35;cr+=(255-cr)*rim*.4;cg+=(255-cg)*rim*.4;cb+=(255-cb)*rim*.4;
+const a=Math.min(1,t*.8)*.95;
+d[o]=br+(Math.min(255,cr)-br)*a;d[o+1]=bg+(Math.min(255,cg)-bg)*a;d[o+2]=bb+(Math.min(255,cb)-bb)*a;d[o+3]=255}
+octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height);
 const k=cv.width/MW;
 for(const rg of rings){ctx.beginPath();ctx.arc(rg.x*k,rg.y*k,rg.r*k/2,0,6.283);ctx.strokeStyle='rgba(40,40,40,'+rg.a+')';ctx.lineWidth=1*(window.devicePixelRatio||1);ctx.stroke();rg.r+=1.2;rg.a-=.012}
 rings=rings.filter(r=>r.a>0)}
 function pickAt(clientX,clientY){const b=cv.getBoundingClientRect();const x=(clientX-b.left)/b.width*MW,y=(clientY-b.top)/b.height*MH;
 if(x<0||y<0||x>=MW||y>=MH)return;
 const k=(y|0)*MW+(x|0);let best=null,bv=0.05;for(const s of sp){if(s.v>0&&s.t[k]>bv){bv=s.t[k];best=s}}
-if(!best){const alive=sp.filter(s=>s.v>0);if(!alive.length)return;best=alive[Math.floor(Math.random()*alive.length)]}
-best.v=1;
+if(!best){let bd=1e9;for(const s of sp){if(s.v<=0)continue;for(let j=0;j<60;j++){const q=(Math.random()*s.n)|0;const dx=s.x[q]-x,dy=s.y[q]-y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=s}}}}
+if(!best)return;best.v=1;
 if(sp.filter(s=>s.v>0).length>=MAXS){let w=null;for(const s of sp)if(s!==best&&s.v>0&&(!w||s.v<w.v))w=s;if(w)w.v=0}
 sp.push(makeSpecies(mutate(best.g),x,y,1000));
 picks++;rings.push({x,y,r:4,a:.6});updateUI()}
@@ -93,7 +105,7 @@ cv.addEventListener('click',e=>pickAt(e.clientX,e.clientY));
 function updateUI(){document.getElementById('picks').textContent=picks;
 document.getElementById('alive').textContent=sp.filter(s=>s.v>0).length;document.getElementById('dead').textContent=dead;
 const lg=document.getElementById('legend');lg.innerHTML='';
-for(const s of sp){if(s.v<=0)continue;const c=s.c1;const dot=document.createElement('span');
+for(const s of sp){if(s.v<=0)continue;const c=s.ga;const dot=document.createElement('span');
 dot.style.background='rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';lg.appendChild(dot)}}
 document.getElementById('reset').onclick=reset;
 let fc=0;function loop(){step();render();if(++fc%30===0)updateUI();requestAnimationFrame(loop)}
